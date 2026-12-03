@@ -45,12 +45,13 @@ td.cap{white-space:pre-line;font-size:13px;color:var(--fg)}
 @media(max-width:700px){.desk{display:none}.mob{display:block}body{padding:10px max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left))}h1{font-size:18px}
 button,input{min-height:40px}#q{flex:1;min-width:0}.tabs,.stabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tabs button,.stabs button{flex:0 0 auto}
 .scg{grid-template-columns:1fr}.leg span,.chips span{display:block;margin-right:0}.ct{font-size:15px}}
+#st:empty{display:none}#q{flex:1;min-width:200px;max-width:420px}
+.stabs button.flash{animation:flash 1.1s infinite;outline:2px solid #e4a400}
+@media(prefers-reduced-motion:reduce){.stabs button.flash{animation:none}}
 </style></head><body>
 <h1>Shell Competition Price Benchmarking</h1>
-<div class="bar"><button id="rf">Refresh</button><button id="xl">⬇ Download Excel report</button><small id="st"></small></div>
-<div class="bar"><input id="q" placeholder="Search Shell SKU / API / viscosity…"></div>
-<div class="bar tabs"><button data-t="cmp" class="on">Segment view</button><button data-t="sch" id="tb-sch">Schemes &amp; Additional Offers</button><button data-t="seg">Segment summary</button></div>
-<div id="info"></div>
+<div class="bar tabs"><button id="rf">Refresh</button><button id="xl">⬇ Download Excel report</button><button data-t="cmp" class="on">Segment view</button><button data-t="sch" id="tb-sch">Schemes &amp; Additional Offers</button><button data-t="seg">Segment summary</button></div>
+<div class="bar"><input id="q" placeholder="Search Shell SKU / API / viscosity…"><small id="st"></small></div>
 <div id="out"><div class="empty">Loading live data…</div></div>
 <script>
 const API_URL='https://script.google.com/macros/s/AKfycbwybcLy3hbggfIsPQ8nTlLwDKV8_qLLW4BtQz_rhJPXIKhz3JZUZ0_BpoXnH5vP75xEZA/exec';  // Apps Script web app URL (…/exec)
@@ -87,7 +88,7 @@ Object.keys(CAP).forEach(i=>{const x=(r[i]||'').trim();if(!x)return;const g=FL.f
 const ap=I.a>=0?r[I.a]:'';ALL.push({k:[b,n,(r[I.p]||'').trim()].join('|').toLowerCase(),sp:b=='Shell'||I.s<0?[]:parseSP(r[I.s]),b,n,p,c:I.c>=0&&(r[I.c]||'').trim()?r[I.c].trim().toUpperCase():segOf(n,ap,p,b),v:visc(n,I.v>=0?r[I.v]:''),a:ap,ak:api(ap),t:I.t>=0?(r[I.t]||'').trim():'',raw,cm,pr})}
 const has=PC.findIndex(f=>ALL.some(r=>r.pr[f.h]!=null));
 
-$('#info').innerHTML=`<div class="note">${ALL.length} products loaded. ${I.c<0?'The sheet has no Category column, so segments are assigned from product name / API / pack size. Add a “Category” column for exact grouping. ':''}${SPC?'':'No “Shell Products” column found, so competition products are auto-matched by segment and viscosity. '}${has<0?'No price values found yet in '+(PC.map(f=>esc(f.h)).join(', ')||'any price column')+', so the ₹/L comparison, summary and cheapest / costliest views stay empty until prices are filled.':''}</div>`;(changes||[]).forEach(c=>{const h=CAPMAP[nz(c.f)]||c.f,k=c.k+'|'+nz(h),t=Date.parse(c.t);if(t&&(!CH[k]||t>CH[k]))CH[k]=t});render()}
+(changes||[]).forEach(c=>{const h=CAPMAP[nz(c.f)]||c.f,k=c.k+'|'+nz(h),t=Date.parse(c.t);if(t&&(!CH[k]||t>CH[k]))CH[k]=t});render()}
 const BASIS=()=>PC.find(f=>/net rbp/i.test(f.h))||PC.find(f=>ALL.some(r=>r.pr[f.h]!=null))||PC[0];
 function R(){const f=BASIS();return ALL.map(r=>{const v=f?r.pr[f.h]:null;return{...r,ppl:v&&r.p?v/r.p:null}})}
 const Rp=rs=>rs.filter(r=>r.ppl!=null&&r.ppl>0);
@@ -97,22 +98,22 @@ const desc=r=>`${r.b} · ${r.n} · ${r.p}L`;
 const isNew=(r,h)=>{const t=CH[r.k+'|'+nz(h)];return t&&Date.now()-t<1728e5?t:0};
 const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 const TRF=()=>FL.filter(f=>/scheme|booster|offer|mlp/i.test(f.h));
-function tabBadge(rs){const T=TRF(),n=new Set(rs.filter(r=>T.some(f=>isNew(r,f.h))).map(r=>r.b+'|'+r.n)).size,b=$('#tb-sch');b.classList.toggle('flash',n>0);b.innerHTML='Schemes &amp; Additional Offers'+(n?` <span class="tag fl">${n} updated</span>`:'')}
+function tabBadge(rs){const T=TRF(),n=new Set(rs.filter(r=>T.some(f=>isNew(r,f.h))).map(r=>r.b+'|'+r.n)).size,b=$('#tb-sch');b.classList.toggle('flash',n>0);b.innerHTML='Schemes &amp; Additional Offers'+(n?` <span class="tag a">${n} updated</span>`:'')}
 function model(rs){const q=$('#q').value.toLowerCase(),shell=rs.filter(r=>r.b=='Shell'),BR=[...new Set(rs.filter(r=>r.b!='Shell').map(r=>r.b))],sv={},ss={},links={};
 shell.forEach(s=>{sv[s.n]=s.v;ss[s.n]=s.c});const SN=Object.keys(sv),add=(x,r,pk)=>(links[x]=links[x]||[]).push({r,pk});
 rs.filter(r=>r.b!='Shell').forEach(r=>{
 if(SPC)r.sp.forEach(e=>{if(!e.z)return;let ms=SN.filter(x=>nz(x).includes(e.z));const same=ms.filter(x=>sv[x]==r.v);if(same.length)ms=same;ms.forEach(x=>add(x,r,e.packs))});
 else SN.forEach(x=>{if(ss[x]==r.c&&sv[x]==r.v)add(x,r,[])})});
 const segs=[];for(const c of[...new Set(shell.map(s=>s.c))].sort((x,y)=>ORD.indexOf(x)-ORD.indexOf(y))){
-const sh=shell.filter(r=>r.c==c&&(r.n+' '+r.v+' '+r.a+' '+r.p).toLowerCase().includes(q)).sort((x,y)=>x.n.localeCompare(y.n)||x.p-y.p);if(!sh.length)continue;
+const sh=shell.filter(r=>r.c==c&&(r.n+' '+r.v+' '+r.a+' '+r.p).toLowerCase().includes(q)&&(links[r.n]||[]).length>0).sort((x,y)=>x.n.localeCompare(y.n)||x.p-y.p);if(!sh.length)continue;
 segs.push({c,cards:sh.map(s=>{const al=[...new Set((links[s.n]||[]).filter(o=>o.pk.length?o.pk.some(k=>Math.abs(k-s.p)<1e-6):Math.abs(o.r.p-s.p)<1e-6).map(o=>o.r))];
 return{s,cols:BR.map(b=>{const m=al.filter(r=>r.b==b).sort((x,y)=>(x.ak==s.ak?0:1)-(y.ak==s.ak?0:1)||(x.t==s.t?0:1)-(y.t==s.t?0:1));return{b,r:m[0]||null,more:m.slice(1)}})}})})}
 return{BR,segs}}
 function grid(c){const s=c.s,cs=[s,...c.cols.map(x=>x.r)],rows=[],bl=BASIS();
 FL.forEach(f=>{const vs=cs.map(r=>r?(/viscosity/i.test(f.h)?r.v:(r.raw[f.h]||'')):'');if(!vs.some(x=>x)&&!cs.some(r=>r&&r.cm[f.h]))return;
-rows.push({label:f.h,cells:cs.map((r,i)=>r?{t:(vs[i]||'—')+(/pack size/i.test(f.h)&&i&&r.p!=s.p?' L (Shell '+s.p+' L)':''),cm:r.cm[f.h]||'',fl:isNew(r,f.h)>0}:null)})});
-if(s.ppl!=null&&c.cols.some(x=>x.r&&x.r.ppl!=null))rows.push({dl:true,label:'Price difference vs Shell (₹/Ltr)',sub:bl?bl.h:'',cells:cs.map((r,i)=>{if(!r)return null;if(!i)return{t:'Base (Shell)',cls:'muted'};if(r.ppl==null)return{t:'—'};const d=r.ppl-s.ppl;return{t:(d>0?'+':d<0?'−':'')+'₹'+Math.abs(d).toFixed(1)+'/L',cls:dcol(d),sub:r.p!=s.p?`per litre · ${r.p} L vs Shell ${s.p} L`:'',title:`${fm(r.ppl)}/L vs Shell ${fm(s.ppl)}/L`}})});
-return{head:cs.map((r,i)=>({b:i?c.cols[i-1].b:'Shell',n:r?r.n:'',cm:r?r.cm['Product Name']||'':'',pk:i&&r&&r.p!=s.p?`Actual pack ${r.p} L (Shell ${s.p} L)`:''})),rows}}
+rows.push({label:f.h,cells:cs.map((r,i)=>r?{t:(vs[i]||'—'),cm:r.cm[f.h]||'',fl:isNew(r,f.h)>0}:null)})});
+if(s.ppl!=null&&c.cols.some(x=>x.r&&x.r.ppl!=null))rows.push({dl:true,label:'Price difference vs Shell (₹/Ltr)',sub:bl?bl.h:'',cells:cs.map((r,i)=>{if(!r)return null;if(!i)return{t:'Base (Shell)',cls:'muted'};if(r.ppl==null)return{t:'—'};const d=r.ppl-s.ppl;return{t:(d>0?'+':d<0?'−':'')+'₹'+Math.abs(d).toFixed(1)+'/L',cls:dcol(d),title:`${fm(r.ppl)}/L vs Shell ${fm(s.ppl)}/L`}})});
+return{head:cs.map((r,i)=>({b:i?c.cols[i-1].b:'Shell',n:r?r.n:'',cm:r?r.cm['Product Name']||'':''})),rows}}
 function mp(g,ci){const h=g.head[ci],dr=g.rows.find(r=>r.dl),dx=dr&&dr.cells[ci];
 if(!h.n)return`<div class="mp na"><b>${esc(h.b)}</b><span>Not Available</span></div>`;
 const body=g.rows.filter(r=>!r.dl).map(r=>{const x=r.cells[ci];return`<div class="mr"><span>${esc(r.label)}</span><b${x&&x.fl?' class="fl"':''}${x&&x.cm?` data-c="${esc(x.cm)}"`:''}>${esc(x?x.t:'')}</b></div>`}).join('');
@@ -125,17 +126,14 @@ const body=g.rows.map((r,ri)=>`<tr><th class="rh">${esc(r.label)}${r.sub?`<br><s
 const more=c.cols.filter(x=>x.more.length).map(x=>`${esc(x.b)}: ${x.more.map(m=>esc(m.n)).join(', ')}`);
 return`<div class="ct"><b>${esc(s.n)}</b> <span>${s.p} L pack</span></div><div class="desk"><div class="wrap blk"><table style="min-width:${N*130}px"><colgroup>${('<col style="width:'+w+'%">').repeat(N)}</colgroup><tr><th class="rh">Brand</th>${th}</tr>${body}</table></div></div><div class="mob">${g.head.map((h,i)=>mp(g,i)).join('')}</div>`+(more.length?`<p class="muted">Also mapped for this pack (not shown): ${more.join(' · ')}</p>`:'')}
 function setSeg(g){SEG=g;render()}
-function cmp(rs){const M=model(rs),P=Rp(rs);if(!M.segs.length)return'<div class="empty">No Shell SKUs match.</div>';
-if(!M.segs.some(g=>g.c==SEG))SEG=M.segs[0].c;const sg=M.segs.find(g=>g.c==SEG),st=stats(P.filter(r=>r.c==sg.c)),sa=stats(P.filter(r=>r.c==sg.c&&r.b=='Shell'));
-return`<div class="stabs">${M.segs.map(g=>`<button class="${g.c==SEG?'on':''}" data-s="${esc(g.c)}" onclick="setSeg(this.dataset.s)">${esc(g.c)} <small>${g.cards.length}</small></button>`).join('')}</div>
-<p class="leg"><span class="g">Competitor price higher than Shell (+₹/Ltr)</span><span class="a">Same as Shell</span><span class="r">Competitor price lower than Shell (−₹/Ltr)</span><small>Orange corner = comment from a Caption column. Same pack size is compared, unless a pack is given after the comma in Shell Products.</small></p>`+
-(st?`<p class="chips"><span class="r">Cheapest: ${fm(st.lo.ppl)}/L · ${esc(desc(st.lo))}</span><span class="g">Costliest: ${fm(st.hi.ppl)}/L · ${esc(desc(st.hi))}</span>${sa?`<span class="a">Shell avg: ${fm(sa.avg)}/L</span>`:''}</p>`:'')+sg.cards.map(blk).join('')}
-function setBr(b){SCB=b;render()}
+function cmp(rs){const M=model(rs);if(!M.segs.length)return'<div class="empty">No Shell products are tagged with competition products yet. Fill the “Shell Products” column on the competitor rows.</div>';
+if(!M.segs.some(g=>g.c==SEG))SEG=M.segs[0].c;const sg=M.segs.find(g=>g.c==SEG);
+return`<div class="stabs">${M.segs.map(g=>`<button class="${g.c==SEG?'on':''}" data-s="${esc(g.c)}" onclick="setSeg(this.dataset.s)">${esc(g.c)} <small>${g.cards.length}</small></button>`).join('')}</div>`+sg.cards.map(blk).join('')}
 function sch(rs){const q=$('#q').value.toLowerCase(),T=TRF();
 if(!T.length)return'<div class="empty">No scheme / booster / MLP columns found in the sheet.</div>';
 const BRS=['Shell',...new Set(rs.filter(r=>r.b!='Shell').map(r=>r.b))];if(!BRS.includes(SCB))SCB=BRS[0];
 const cnt=b=>new Set(rs.filter(r=>r.b==b&&T.some(f=>isNew(r,f.h))).map(r=>r.n)).size;
-let h=`<div class="stabs">${BRS.map(b=>{const n=cnt(b);return`<button class="${b==SCB?'on':''}" data-s="${esc(b)}" onclick="setBr(this.dataset.s)">${esc(b)}${n?` <span class="tag fl">${n}</span>`:''}</button>`}).join('')}</div><p class="leg"><span class="fl">Flashing = updated in the last 48 hours</span><small>Offers with the same caption are grouped together.</small></p>`,any=false;
+let h=`<div class="stabs">${BRS.map(b=>{const n=cnt(b);return`<button class="${b==SCB?'on':''}${n?' flash':''}" data-s="${esc(b)}" onclick="setBr(this.dataset.s)">${esc(b)}${n?` <span class="tag a">${n}</span>`:''}</button>`}).join('')}</div>`,any=false;
 for(const f of T){const G={};rs.filter(r=>r.b==SCB&&(r.raw[f.h]||r.cm[f.h])&&r.n.toLowerCase().includes(q)).forEach(r=>{const cm=r.cm[f.h]||'';(G[cm]=G[cm]||{cm,rows:[]}).rows.push(r)});
 const gs=Object.values(G).sort((x,y)=>(!x.cm)-(!y.cm)||x.cm.localeCompare(y.cm));if(!gs.length)continue;any=true;
 h+=`<h3>${esc(f.h)} <small>${gs.length} group${gs.length>1?'s':''}</small></h3><div class="scg">${gs.map(g=>{const t=Math.max(0,...g.rows.map(r=>isNew(r,f.h))),by={};
@@ -151,7 +149,7 @@ h+=`<tr><td><b>${esc(b)}</b></td><td class="n">${s.n}</td><td class="n">${fm(s.a
 return`<p class="leg"><span class="g">Brand avg higher than Shell</span><span class="r">Brand avg lower than Shell</span></p>`+h}
 function render(){if(!ALL.length)return;const rs=R();$('#out').innerHTML=tab=='cmp'?cmp(rs):tab=='sch'?sch(rs):tab=='seg'?seg(rs):cmp(rs);tabBadge(rs);const d=$('#dim');if(d){d.value=dim;d.onchange=()=>{dim=d.value;render()}}}
 ['q'].forEach(i=>$('#'+i).addEventListener(i=='q'?'input':'change',render));
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x==b));render()});
+document.querySelectorAll('.tabs button[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button[data-t]').forEach(x=>x.classList.toggle('on',x==b));render()});
 const tip=document.createElement('div');tip.id='tip';document.body.appendChild(tip);
 function showTip(e){const t=e.target.closest('[data-c]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.c;tip.style.display='block';const r=t.getBoundingClientRect();tip.style.left=Math.max(6,Math.min(r.left,innerWidth-tip.offsetWidth-6))+'px';tip.style.top=(r.bottom+tip.offsetHeight+8>innerHeight?r.top-tip.offsetHeight-4:r.bottom+4)+'px'}
 document.addEventListener('mouseover',showTip);document.addEventListener('click',showTip);
@@ -167,14 +165,14 @@ const r0=row;g.rows.forEach(r=>{put(row,1,r.label+(r.sub?'\n'+r.sub:''),{b:1,f:'
 row++}}
 return wb}
 async function exportXlsx(){const st=$('#st');if(!ALL.length)return;try{st.textContent='Building Excel report…';await ensureXL();const buf=await buildWb(R()).xlsx.writeBuffer(),a=document.createElement('a');
-a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Shell_Competition_Price_Benchmarking_'+new Date().toISOString().slice(0,10)+'.xlsx';a.click();st.textContent='Excel report downloaded'}catch(e){st.textContent='Excel export failed: '+e.message}}
+a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Shell_Competition_Price_Benchmarking_'+new Date().toISOString().slice(0,10)+'.xlsx';a.click();st.textContent=''}catch(e){st.textContent='Excel export failed: '+e.message}}
 $('#xl').onclick=exportXlsx;
 let VER='',timer=null;
 const apiUrl=a=>{const u=new URL(API_URL);if(a)u.searchParams.set('action',a);return u.toString()};
 async function pull(force){const st=$('#st');if(!API_URL||/^PASTE/.test(API_URL)){st.textContent='Set API_URL at the top of the script (Apps Script web app URL).';return}
-try{if(!force&&VER){const v=await(await fetch(apiUrl('version'))).json();if(v.error)throw new Error(v.error);if(v.version===VER){render();st.textContent='Up to date · checked '+new Date().toLocaleTimeString();return}}
+try{if(!force&&VER){const v=await(await fetch(apiUrl('version'))).json();if(v.error)throw new Error(v.error);if(v.version===VER){render();st.textContent='';return}}
 const d=await(await fetch(apiUrl())).json();if(d.error)throw new Error(d.error);
 VER=d.version;loadTable([d.headers,...d.rows],d.changes);render();
-st.textContent='Live data · '+ALL.length+' products · updated '+new Date().toLocaleTimeString()}catch(e){st.textContent='API error: '+e.message}}
+st.textContent=''}catch(e){st.textContent='API error: '+e.message}}
 $('#rf').onclick=()=>pull(true);pull(true);setInterval(()=>pull(false),60000);
 </script></body></html>
