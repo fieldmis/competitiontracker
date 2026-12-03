@@ -129,6 +129,7 @@ function setSeg(g){SEG=g;render()}
 function cmp(rs){const M=model(rs);if(!M.segs.length)return'<div class="empty">No Shell products are tagged with competition products yet. Fill the “Shell Products” column on the competitor rows.</div>';
 if(!M.segs.some(g=>g.c==SEG))SEG=M.segs[0].c;const sg=M.segs.find(g=>g.c==SEG);
 return`<div class="stabs">${M.segs.map(g=>`<button class="${g.c==SEG?'on':''}" data-s="${esc(g.c)}" onclick="setSeg(this.dataset.s)">${esc(g.c)} <small>${g.cards.length}</small></button>`).join('')}</div>`+sg.cards.map(blk).join('')}
+function setBr(b){SCB=b;render()}
 function sch(rs){const q=$('#q').value.toLowerCase(),T=TRF();
 if(!T.length)return'<div class="empty">No scheme / booster / MLP columns found in the sheet.</div>';
 const BRS=['Shell',...new Set(rs.filter(r=>r.b!='Shell').map(r=>r.b))];if(!BRS.includes(SCB))SCB=BRS[0];
