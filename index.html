@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shell Price Comparison Tool</title>
+<title>Shell-Competition Price Benchmarking</title>
 <style>
 :root{--bg:#fff;--fg:#1c1c1e;--mut:#6b6b70;--card:#f4f4f6;--bd:#d9d9de;--g:#d6f2dc;--gt:#14532d;--r:#fbdcdc;--rt:#7f1d1d;--a:#fff1c2;--at:#664d03;--y:#fbce07;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16161a;--fg:#ececf0;--mut:#9a9aa3;--card:#222228;--bd:#3a3a42;--g:#17391f;--gt:#9be5ab;--r:#451818;--rt:#f5a3a3;--a:#3d3210;--at:#f1d77a;color-scheme:dark}}
@@ -48,10 +48,15 @@ button,input{min-height:40px}#q{flex:1;min-width:0}.tabs,.stabs{flex-wrap:nowrap
 #st:empty{display:none}#q{flex:1;min-width:200px;max-width:420px}
 .stabs button.flash{animation:flash 1.1s infinite;outline:2px solid #e4a400}
 @media(prefers-reduced-motion:reduce){.stabs button.flash{animation:none}}
+.tbtn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tabs{align-items:center}
+.scols{display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding-bottom:8px}.scol{flex:1 0 300px;min-width:300px;max-width:440px}
+.scht{font-weight:700;font-size:15px;padding:8px 10px;background:var(--y);color:#222;border-radius:8px;margin-bottom:6px}.scht small{color:#222;opacity:.7;font-weight:400}
+.soh{font-size:12px;font-weight:700;color:var(--mut);margin:10px 0 4px}.sc{margin-bottom:8px}
+@media(max-width:700px){.tabs{flex-wrap:wrap;overflow:visible}.tbtn{flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tbtn button{flex:0 0 auto}#q{flex:1 1 100%;max-width:none}
+.scols{scroll-snap-type:x mandatory}.scol{flex:0 0 88%;min-width:0;scroll-snap-align:start}}
 </style></head><body>
 <h1>Shell Competition Price Benchmarking</h1>
-<div class="bar tabs"><button id="rf">Refresh</button><button id="xl">⬇ Download Excel report</button><button data-t="cmp" class="on">Segment view</button><button data-t="sch" id="tb-sch">Schemes &amp; Additional Offers</button><button data-t="seg">Segment summary</button></div>
-<div class="bar"><input id="q" placeholder="Search Shell SKU / API / viscosity…"><small id="st"></small></div>
+<div class="bar tabs"><div class="tbtn"><button id="rf">Refresh</button><button id="xl">⬇ Download Excel report</button><button data-t="cmp" class="on">Segment view</button><button data-t="sch" id="tb-sch">Schemes &amp; Additional Offers</button><button data-t="seg">Segment summary</button></div><input id="q" placeholder="Search Shell SKU / API / viscosity…"><small id="st"></small></div>
 <div id="out"><div class="empty">Loading live data…</div></div>
 <script>
 const API_URL='https://script.google.com/macros/s/AKfycbwybcLy3hbggfIsPQ8nTlLwDKV8_qLLW4BtQz_rhJPXIKhz3JZUZ0_BpoXnH5vP75xEZA/exec';  // Apps Script web app URL (…/exec)
@@ -99,16 +104,18 @@ const isNew=(r,h)=>{const t=CH[r.k+'|'+nz(h)];return t&&Date.now()-t<1728e5?t:0}
 const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 const TRF=()=>FL.filter(f=>/scheme|booster|offer|mlp/i.test(f.h));
 function tabBadge(rs){const T=TRF(),n=new Set(rs.filter(r=>T.some(f=>isNew(r,f.h))).map(r=>r.b+'|'+r.n)).size,b=$('#tb-sch');b.classList.toggle('flash',n>0);b.innerHTML='Schemes &amp; Additional Offers'+(n?` <span class="tag a">${n} updated</span>`:'')}
-function model(rs){const q=$('#q').value.toLowerCase(),shell=rs.filter(r=>r.b=='Shell'),BR=[...new Set(rs.filter(r=>r.b!='Shell').map(r=>r.b))],sv={},ss={},links={};
-shell.forEach(s=>{sv[s.n]=s.v;ss[s.n]=s.c});const SN=Object.keys(sv),add=(x,r,pk)=>(links[x]=links[x]||[]).push({r,pk});
+function linkMap(rs){const shell=rs.filter(r=>r.b=='Shell'),sv={},ss={},links={};shell.forEach(s=>{sv[s.n]=s.v;ss[s.n]=s.c});const SN=Object.keys(sv),add=(x,r,pk)=>(links[x]=links[x]||[]).push({r,pk});
 rs.filter(r=>r.b!='Shell').forEach(r=>{
 if(SPC)r.sp.forEach(e=>{if(!e.z)return;let ms=SN.filter(x=>nz(x).includes(e.z));const same=ms.filter(x=>sv[x]==r.v);if(same.length)ms=same;ms.forEach(x=>add(x,r,e.packs))});
-else SN.forEach(x=>{if(ss[x]==r.c&&sv[x]==r.v)add(x,r,[])})});
-const segs=[];for(const c of[...new Set(shell.map(s=>s.c))].sort((x,y)=>ORD.indexOf(x)-ORD.indexOf(y))){
-const sh=shell.filter(r=>r.c==c&&(r.n+' '+r.v+' '+r.a+' '+r.p).toLowerCase().includes(q)&&(links[r.n]||[]).length>0).sort((x,y)=>x.n.localeCompare(y.n)||x.p-y.p);if(!sh.length)continue;
-segs.push({c,cards:sh.map(s=>{const al=[...new Set((links[s.n]||[]).filter(o=>o.pk.length?o.pk.some(k=>Math.abs(k-s.p)<1e-6):Math.abs(o.r.p-s.p)<1e-6).map(o=>o.r))];
-return{s,cols:BR.map(b=>{const m=al.filter(r=>r.b==b).sort((x,y)=>(x.ak==s.ak?0:1)-(y.ak==s.ak?0:1)||(x.t==s.t?0:1)-(y.t==s.t?0:1));return{b,r:m[0]||null,more:m.slice(1)}})}})})}
+else SN.forEach(x=>{if(ss[x]==r.c&&sv[x]==r.v)add(x,r,[])})});return links}
+function model(rs,raw){const q=$('#q').value.toLowerCase(),shell=rs.filter(r=>r.b=='Shell'),BR=[...new Set(rs.filter(r=>r.b!='Shell').map(r=>r.b))],links=linkMap(rs),segs=[];
+for(const c of[...new Set(shell.map(s=>s.c))].sort((x,y)=>ORD.indexOf(x)-ORD.indexOf(y))){
+const sh=shell.filter(r=>r.c==c&&(raw||(r.n+' '+r.v+' '+r.a+' '+r.p).toLowerCase().includes(q))&&(links[r.n]||[]).length>0).sort((x,y)=>x.n.localeCompare(y.n)||x.p-y.p);
+const cards=sh.map(s=>{const al=[...new Set((links[s.n]||[]).filter(o=>o.pk.length?o.pk.some(k=>Math.abs(k-s.p)<1e-6):Math.abs(o.r.p-s.p)<1e-6).map(o=>o.r))];
+return{s,cols:BR.map(b=>{const m=al.filter(r=>r.b==b).sort((x,y)=>(x.ak==s.ak?0:1)-(y.ak==s.ak?0:1)||(x.t==s.t?0:1)-(y.t==s.t?0:1));return{b,r:m[0]||null,more:m.slice(1)}})}}).filter(c=>raw||c.cols.some(x=>x.r));
+if(cards.length)segs.push({c,cards})}
 return{BR,segs}}
+const keep=rs=>{const ok=new Set();model(rs,true).segs.forEach(g=>g.cards.forEach(c=>{if(c.cols.some(x=>x.r))ok.add(c.s)}));return rs.filter(r=>r.b!='Shell'||ok.has(r))};
 function grid(c){const s=c.s,cs=[s,...c.cols.map(x=>x.r)],rows=[],bl=BASIS();
 FL.forEach(f=>{const vs=cs.map(r=>r?(/viscosity/i.test(f.h)?r.v:(r.raw[f.h]||'')):'');if(!vs.some(x=>x)&&!cs.some(r=>r&&r.cm[f.h]))return;
 rows.push({label:f.h,cells:cs.map((r,i)=>r?{t:(vs[i]||'—'),cm:r.cm[f.h]||'',fl:isNew(r,f.h)>0}:null)})});
@@ -134,13 +141,15 @@ function sch(rs){const q=$('#q').value.toLowerCase(),T=TRF();
 if(!T.length)return'<div class="empty">No scheme / booster / MLP columns found in the sheet.</div>';
 const BRS=['Shell',...new Set(rs.filter(r=>r.b!='Shell').map(r=>r.b))];if(!BRS.includes(SCB))SCB=BRS[0];
 const cnt=b=>new Set(rs.filter(r=>r.b==b&&T.some(f=>isNew(r,f.h))).map(r=>r.n)).size;
-let h=`<div class="stabs">${BRS.map(b=>{const n=cnt(b);return`<button class="${b==SCB?'on':''}${n?' flash':''}" data-s="${esc(b)}" onclick="setBr(this.dataset.s)">${esc(b)}${n?` <span class="tag a">${n}</span>`:''}</button>`}).join('')}</div>`,any=false;
-for(const f of T){const G={};rs.filter(r=>r.b==SCB&&(r.raw[f.h]||r.cm[f.h])&&r.n.toLowerCase().includes(q)).forEach(r=>{const cm=r.cm[f.h]||'';(G[cm]=G[cm]||{cm,rows:[]}).rows.push(r)});
-const gs=Object.values(G).sort((x,y)=>(!x.cm)-(!y.cm)||x.cm.localeCompare(y.cm));if(!gs.length)continue;any=true;
-h+=`<h3>${esc(f.h)} <small>${gs.length} group${gs.length>1?'s':''}</small></h3><div class="scg">${gs.map(g=>{const t=Math.max(0,...g.rows.map(r=>isNew(r,f.h))),by={};
-g.rows.sort((x,y)=>ORD.indexOf(x.c)-ORD.indexOf(y.c)||x.n.localeCompare(y.n)||x.p-y.p).forEach(r=>{const k=r.n+'\u0001'+(r.raw[f.h]||'');(by[k]=by[k]||{n:r.n,v:r.raw[f.h]||'',p:[]}).p.push(r.p)});
-return`<div class="sc${t?' fl':''}"><div class="scp">${g.cm?esc(g.cm):'<span class="muted">No caption</span>'}</div><div class="scm">${[...new Set(g.rows.map(r=>r.c))].map(esc).join(' · ')} · ${new Set(g.rows.map(r=>r.n)).size} products${t?` · <span class="upd">Updated ${ago(t)}</span>`:''}</div>${Object.values(by).map(o=>`<div class="sl"><span>${esc(o.n)} <small>${[...new Set(o.p)].sort((a,b)=>a-b).join(', ')} L</small></span><b>${o.v?esc(o.v):'—'}</b></div>`).join('')}</div>`}).join('')}</div>`}
-return h+(any?'':'<div class="empty">No schemes, additional offers or MLP entered for '+esc(SCB)+' yet.</div>')}
+const h=`<div class="stabs">${BRS.map(b=>{const n=cnt(b);return`<button class="${b==SCB?'on':''}${n?' flash':''}" data-s="${esc(b)}" onclick="setBr(this.dataset.s)">${esc(b)}${n?` <span class="tag a">${n}</span>`:''}</button>`}).join('')}</div>`;
+const rows=rs.filter(r=>r.b==SCB&&r.n.toLowerCase().includes(q)&&T.some(f=>r.raw[f.h]||r.cm[f.h])),segs=[...new Set(rows.map(r=>r.c))].sort((x,y)=>ORD.indexOf(x)-ORD.indexOf(y));
+if(!segs.length)return h+'<div class="empty">No schemes, additional offers or MLP entered for '+esc(SCB)+' yet.</div>';
+return h+`<div class="scols">${segs.map(c=>{const sr=rows.filter(r=>r.c==c);
+return`<div class="scol"><div class="scht">${esc(c)} <small>${new Set(sr.map(r=>r.n)).size} products</small></div>${T.map(f=>{const G={};sr.filter(r=>r.raw[f.h]||r.cm[f.h]).forEach(r=>{const cm=r.cm[f.h]||'';(G[cm]=G[cm]||{cm,rows:[]}).rows.push(r)});
+const gs=Object.values(G).sort((x,y)=>(!x.cm)-(!y.cm)||x.cm.localeCompare(y.cm));if(!gs.length)return'';
+return`<div class="soh">${esc(f.h)}</div>${gs.map(g=>{const t=Math.max(0,...g.rows.map(r=>isNew(r,f.h))),by={};
+g.rows.sort((x,y)=>x.n.localeCompare(y.n)||x.p-y.p).forEach(r=>{const k=r.n+'\u0001'+(r.raw[f.h]||'');(by[k]=by[k]||{n:r.n,v:r.raw[f.h]||'',p:[]}).p.push(r.p)});
+return`<div class="sc${t?' fl':''}"><div class="scp">${g.cm?esc(g.cm):'<span class="muted">No caption</span>'}</div>${t?`<div class="scm"><span class="upd">Updated ${ago(t)}</span></div>`:''}${Object.values(by).map(o=>`<div class="sl"><span>${esc(o.n)} <small>${[...new Set(o.p)].sort((a,b)=>a-b).join(', ')} L</small></span><b>${o.v?esc(o.v):'—'}</b></div>`).join('')}</div>`}).join('')}`}).join('')}</div>`}).join('')}</div>`}
 const NOP='<div class="empty">No price values in the selected price column yet.</div>';
 function seg(rs){const P=Rp(rs);if(!P.length)return NOP;const bs=[...new Set(P.map(r=>r.b))].sort(),cats=[...new Set(P.map(r=>r.c))].sort((x,y)=>ORD.indexOf(x)-ORD.indexOf(y)),sel='';let h='';
 for(const c of cats.filter(c=>!sel||c==sel)){const sr=stats(P.filter(r=>r.b=='Shell'&&r.c==c));
@@ -148,7 +157,7 @@ h+=`<h3>${esc(c)}</h3><div class="wrap"><table><tr><th>Brand</th><th class="n">S
 for(const b of bs){const s=stats(P.filter(r=>r.b==b&&r.c==c));if(!s)continue;let d='';if(b=='Shell')d='<span class="tag a">Shell</span>';else if(sr){const p=s.avg-sr.avg;d=`<span class="${dcol(p)} tag">${p>0?'+':p<0?'−':''}₹${Math.abs(p).toFixed(1)}/L</span>`}
 h+=`<tr><td><b>${esc(b)}</b></td><td class="n">${s.n}</td><td class="n">${fm(s.avg)}</td><td class="n" title="${esc(desc(s.lo))}">${fm(s.lo.ppl)}</td><td class="n" title="${esc(desc(s.hi))}">${fm(s.hi.ppl)}</td><td class="n">${d}</td></tr>`}h+='</table></div>'}
 return`<p class="leg"><span class="g">Brand avg higher than Shell</span><span class="r">Brand avg lower than Shell</span></p>`+h}
-function render(){if(!ALL.length)return;const rs=R();$('#out').innerHTML=tab=='cmp'?cmp(rs):tab=='sch'?sch(rs):tab=='seg'?seg(rs):cmp(rs);tabBadge(rs);const d=$('#dim');if(d){d.value=dim;d.onchange=()=>{dim=d.value;render()}}}
+function render(){if(!ALL.length)return;const rs=keep(R());$('#out').innerHTML=tab=='cmp'?cmp(rs):tab=='sch'?sch(rs):tab=='seg'?seg(rs):cmp(rs);tabBadge(rs);const d=$('#dim');if(d){d.value=dim;d.onchange=()=>{dim=d.value;render()}}}
 ['q'].forEach(i=>$('#'+i).addEventListener(i=='q'?'input':'change',render));
 document.querySelectorAll('.tabs button[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button[data-t]').forEach(x=>x.classList.toggle('on',x==b));render()});
 const tip=document.createElement('div');tip.id='tip';document.body.appendChild(tip);
