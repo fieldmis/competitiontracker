@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shell-Competition Price Benchmarking</title>
+<title>Shell Price Comparison Tool</title>
 <style>
 :root{--bg:#fff;--fg:#1c1c1e;--mut:#6b6b70;--card:#f4f4f6;--bd:#d9d9de;--g:#d6f2dc;--gt:#14532d;--r:#fbdcdc;--rt:#7f1d1d;--a:#fff1c2;--at:#664d03;--y:#fbce07;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16161a;--fg:#ececf0;--mut:#9a9aa3;--card:#222228;--bd:#3a3a42;--g:#17391f;--gt:#9be5ab;--r:#451818;--rt:#f5a3a3;--a:#3d3210;--at:#f1d77a;color-scheme:dark}}
@@ -119,7 +119,7 @@ const keep=rs=>{const ok=new Set();model(rs,true).segs.forEach(g=>g.cards.forEac
 function grid(c){const s=c.s,cs=[s,...c.cols.map(x=>x.r)],rows=[],bl=BASIS();
 FL.forEach(f=>{const vs=cs.map(r=>r?(/viscosity/i.test(f.h)?r.v:(r.raw[f.h]||'')):'');if(!vs.some(x=>x)&&!cs.some(r=>r&&r.cm[f.h]))return;
 rows.push({label:f.h,cells:cs.map((r,i)=>r?{t:(vs[i]||'—'),cm:r.cm[f.h]||'',fl:isNew(r,f.h)>0}:null)})});
-if(s.ppl!=null&&c.cols.some(x=>x.r&&x.r.ppl!=null))rows.push({dl:true,label:'Price difference vs Shell (₹/Ltr)',sub:bl?bl.h:'',cells:cs.map((r,i)=>{if(!r)return null;if(!i)return{t:'Base (Shell)',cls:'muted'};if(r.ppl==null)return{t:'—'};const d=r.ppl-s.ppl;return{t:(d>0?'+':d<0?'−':'')+'₹'+Math.abs(d).toFixed(1)+'/L',cls:dcol(d),title:`${fm(r.ppl)}/L vs Shell ${fm(s.ppl)}/L`}})});
+if(s.ppl!=null&&c.cols.some(x=>x.r&&x.r.ppl!=null))rows.push({dl:true,label:'Price difference vs Shell (₹/Ltr)',sub:bl?bl.h:'',cells:cs.map((r,i)=>{if(!r)return null;if(!i)return{t:'Base (Shell)',cls:'muted'};if(r.ppl==null)return{t:'—'};const d=r.ppl-s.ppl;return{t:(d>0?'+':d<0?'−':'')+'₹'+Math.abs(d).toFixed(1)+'/L',n:d,cls:dcol(d),title:`${fm(r.ppl)}/L vs Shell ${fm(s.ppl)}/L`}})});
 return{head:cs.map((r,i)=>({b:i?c.cols[i-1].b:'Shell',n:r?r.n:'',cm:r?r.cm['Product Name']||'':''})),rows}}
 function mp(g,ci){const h=g.head[ci],dr=g.rows.find(r=>r.dl),dx=dr&&dr.cells[ci];
 if(!h.n)return`<div class="mp na"><b>${esc(h.b)}</b><span>Not Available</span></div>`;
@@ -165,14 +165,21 @@ function showTip(e){const t=e.target.closest('[data-c]');if(!t){tip.style.displa
 document.addEventListener('mouseover',showTip);document.addEventListener('click',showTip);
 const loadScript=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
 async function ensureXL(){if(window.ExcelJS)return;try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js')}catch(e){await loadScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js')}}
-function buildWb(rs){const M=model(rs),wb=new ExcelJS.Workbook(),N=M.BR.length+2,ln={style:'thin',color:{argb:'FFD9D9DE'}},bd={top:ln,left:ln,bottom:ln,right:ln},fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+a}}),PAL={g:['D6F2DC','14532D'],r:['FBDCDC','7F1D1D'],a:['FFF1C2','664D03']};
-let ws,row=1;
-const put=(r,c,t,o={})=>{const x=ws.getCell(r,c);x.value=t;x.alignment={wrapText:true,vertical:'middle',horizontal:'left'};x.border=bd;const fo={};if(o.b)fo.bold=true;if(o.fc)fo.color={argb:'FF'+o.fc};if(o.b||o.fc)x.font=fo;if(o.f)x.fill=fill(o.f);if(o.n)x.note=o.n;return x};
-for(const sg of M.segs){ws=wb.addWorksheet(sg.c);ws.columns=Array.from({length:N},()=>({width:26}));row=1;ws.mergeCells(row,1,row,N);put(row,1,sg.c+' · '+sg.cards.length+' Shell SKUs',{b:1,f:'FBCE07'});row++;
-for(const c of sg.cards){const g=grid(c);ws.mergeCells(row,1,row,N);put(row,1,c.s.n+' · '+c.s.p+' L pack',{b:1,f:'EDEDF0'});row++;
-put(row,1,'Brand',{b:1,f:'F4F4F6'});g.head.forEach((h,i)=>put(row,i+2,h.b+'\n'+(h.n||'Not Available')+(h.pk?'\n'+h.pk:''),{b:1,f:'F4F4F6',fc:h.n?'':'888888',n:h.cm}));row++;
-const r0=row;g.rows.forEach(r=>{put(row,1,r.label+(r.sub?'\n'+r.sub:''),{b:1,f:'F4F4F6'});r.cells.forEach((x,i)=>{if(!x){put(row,i+2,'');return}const p=PAL[x.cls];put(row,i+2,x.t+(x.sub?'\n'+x.sub:''),{b:!!p,f:p?p[0]:x.fl?'FFF1C2':'',fc:p?p[1]:'',n:x.cm})});row++});
-row++}}
+function buildWb(rs){const M=model(rs),wb=new ExcelJS.Workbook(),N=M.BR.length+2,K=N+3,ln={style:'thin',color:{argb:'FFD9D9DE'}},bd={top:ln,left:ln,bottom:ln,right:ln},fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+a}}),PAL={g:['D6F2DC','14532D'],r:['FBDCDC','7F1D1D'],a:['FFF1C2','664D03']},DF='+"₹"0.0"/L";-"₹"0.0"/L";"₹"0.0"/L"';
+const numv=t=>{const m=String(t).trim().match(/^(₹)?\s*(-?\d[\d,]*)(?:\.(\d+))?\s*(%)?$/);if(!m)return null;const n=parseFloat(m[2].replace(/,/g,'')+(m[3]?'.'+m[3]:'')),d=m[3]?m[3].length:0;return isNaN(n)?null:{v:m[4]?n/100:n,f:(m[1]?'"₹"':'')+'#,##0'+(d?'.'+'0'.repeat(d):'')+(m[4]?'%':'')}};
+let ws,row;
+const put=(c,t,o={})=>{const x=ws.getCell(row,c);let v=t,f=o.fmt;if(typeof t=='string'&&!o.txt){const n=numv(t);if(n){v=n.v;f=n.f}}x.value=v;if(f)x.numFmt=f;x.alignment={wrapText:true,vertical:'middle',horizontal:'left'};x.border=bd;const fo={};if(o.b)fo.bold=true;if(o.fc)fo.color={argb:'FF'+o.fc};if(o.b||o.fc)x.font=fo;if(o.f)x.fill=fill(o.f);if(o.n)x.note=o.n;return x};
+const keys=(sg,s)=>[sg.c,s?s.n:null,s?s.p:null].forEach((t,i)=>{const x=ws.getCell(row,N+1+i);x.value=t;x.font={color:{argb:'FF888888'}};x.alignment={vertical:'middle',horizontal:'left'}});
+const banner=(t,f)=>{for(let c=1;c<=N;c++){const x=ws.getCell(row,c);x.fill=fill(f);x.border=bd;x.alignment={horizontal:'centerContinuous',vertical:'middle'};if(c==1){x.value=t;x.font={bold:true}}}};
+for(const sg of M.segs){ws=wb.addWorksheet(sg.c);ws.columns=[...Array.from({length:N},()=>({width:26})),{width:16},{width:30},{width:10}];row=1;
+['Brand','Shell',...M.BR,'Segment','Shell Product','Pack (L)'].forEach((t,i)=>put(i+1,t,{b:1,f:'FBCE07',txt:1}));row++;
+banner(sg.c+' · '+sg.cards.length+' Shell SKUs','FFF1C2');keys(sg,null);row++;
+for(const c of sg.cards){const g=grid(c),s=c.s;banner(s.n+' · '+s.p+' L pack','EDEDF0');keys(sg,s);row++;
+put(1,'Brand',{b:1,f:'F4F4F6',txt:1});g.head.forEach((h,i)=>put(i+2,h.b+'\n'+(h.n||'Not Available'),{b:1,f:'F4F4F6',fc:h.n?'':'888888',n:h.cm,txt:1}));keys(sg,s);row++;
+g.rows.forEach(r=>{put(1,r.label+(r.sub?'\n'+r.sub:''),{b:1,f:'F4F4F6',txt:1});r.cells.forEach((x,i)=>{if(!x){put(i+2,'',{txt:1});return}const p=PAL[x.cls],o={b:!!p,f:p?p[0]:x.fl?'FFF1C2':'',fc:p?p[1]:'',n:x.cm};if(x.n!=null)put(i+2,x.n,{...o,fmt:DF});else put(i+2,x.t==='—'?'':x.t,o)});keys(sg,s);row++});
+keys(sg,s);row++}
+ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter={from:{row:1,column:1},to:{row:row-1,column:K}}}
+if(!wb.worksheets.length){ws=wb.addWorksheet('Report');ws.getCell(1,1).value='No Shell products are tagged with competition products yet.'}
 return wb}
 async function exportXlsx(){const st=$('#st');if(!ALL.length)return;try{st.textContent='Building Excel report…';await ensureXL();const buf=await buildWb(R()).xlsx.writeBuffer(),a=document.createElement('a');
 a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Shell_Competition_Price_Benchmarking_'+new Date().toISOString().slice(0,10)+'.xlsx';a.click();st.textContent=''}catch(e){st.textContent='Excel export failed: '+e.message}}
